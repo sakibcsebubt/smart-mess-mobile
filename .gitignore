@@ -1,0 +1,23 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+/android/
+/ios/
+/out/
+*.apk
+*.aab
+*.ipa
+test-results/
+shots/
+*.log

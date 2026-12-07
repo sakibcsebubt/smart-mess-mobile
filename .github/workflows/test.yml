@@ -1,0 +1,50 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # Throwaway values that only exist for this job.
+      OWNER_PASSWORD: ci-owner-${{ github.run_id }}
+      DEMO_PASSWORD: ci-member-${{ github.run_id }}
+      SHOTS: ${{ github.workspace }}/shots
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Ci-only-${{ github.run_id }}
+        ports: ["1433:1433"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run typecheck
+      - uses: sakibcsebubt/smart-mess-backend/.github/actions/start-api@main
+        with:
+          db-password: Ci-only-${{ github.run_id }}
+          owner-password: ${{ env.OWNER_PASSWORD }}
+          demo-password: ${{ env.DEMO_PASSWORD }}
+      - name: Show the screens in a browser
+        run: |
+          EXPO_PUBLIC_API_URL=http://localhost:5260 npx expo export --platform web
+          (nohup npx --yes serve@14 -s dist -l 8081 > "$RUNNER_TEMP/app.log" 2>&1 &)
+          timeout 60 sh -c "until curl -sf -o /dev/null http://localhost:8081; do sleep 1; done"
+      - run: npx playwright install --with-deps chromium && npx playwright test
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            shots
+            test-results

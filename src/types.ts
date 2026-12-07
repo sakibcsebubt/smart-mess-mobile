@@ -1,4 +1,4 @@
-// Response types of the API. Shared with the mobile app: run `npm run sync-types` in mobile/ after a change.
+// Response types of the API. The mobile app copies this file: run `npm run sync-types` in smart-mess-mobile after a change.
 
 export type Role = "Owner" | "Member";
 export type ShareRule = "ByDays" | "Equal" | "Custom";
